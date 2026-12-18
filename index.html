@@ -89,7 +89,8 @@ input[type=date],select{width:100%;padding:13px 14px;border:1px solid var(--line
     </div>
   </div>
   <div class="error" id="dateError"></div>
-  <button id="finish">Подтвердить ♥</button>
+<div class="error" id="emailStatus" role="status"></div>
+<button id="finish">Подтвердить ♥</button>
 </section>
 
 <section id="page4" class="page hidden">
@@ -102,6 +103,12 @@ input[type=date],select{width:100%;padding:13px 14px;border:1px solid var(--line
   <button id="again" class="secondary">На начало</button>
 </section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+emailjs.init({
+  publicKey: "7vTurLsQgnjC6oT24"
+});
+</script>
 <script>
 const pages=[...document.querySelectorAll('main section')];
 function show(n){pages.forEach((p,i)=>p.classList.toggle('hidden',i!==n));pages[n].classList.remove('page');void pages[n].offsetWidth;pages[n].classList.add('page');window.scrollTo({top:0,behavior:'smooth'})}
@@ -117,7 +124,63 @@ const date=document.getElementById('date'),hour=document.getElementById('hour'),
 const now=new Date();date.min=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
 for(let i=0;i<24;i++){let o=document.createElement('option');o.value=String(i).padStart(2,'0');o.textContent=String(i).padStart(2,'0');if(i===18)o.selected=true;hour.appendChild(o)}
 for(let i=0;i<60;i+=5){let o=document.createElement('option');o.value=String(i).padStart(2,'0');o.textContent=String(i).padStart(2,'0');if(i===0)o.selected=true;minute.appendChild(o)}
-document.getElementById('finish').onclick=()=>{if(!date.value){document.getElementById('dateError').textContent='Выбери дату, пожалуйста ♥';return}const [y,m,d]=date.value.split('-');const pretty=new Date(+y,+m-1,+d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});const place=document.querySelector('input[name="place"]:checked').value;document.getElementById('summary').textContent=`Наш план: ${place} · ${pretty} · ${hour.value}:${minute.value}`;document.getElementById('dateError').textContent='';show(3)};
+document.getElementById('finish').onclick = async () => {
+  if (!date.value) {
+    document.getElementById('dateError').textContent =
+      'Выбери дату, пожалуйста ♥';
+    return;
+  }
+
+  const [y, m, d] = date.value.split('-');
+
+  const pretty = new Date(+y, +m - 1, +d).toLocaleDateString(
+    'ru-RU',
+    { day: 'numeric', month: 'long', year: 'numeric' }
+  );
+
+  const place = document.querySelector(
+    'input[name="place"]:checked'
+  ).value;
+
+  const time = `${hour.value}:${minute.value}`;
+
+  const finishButton = document.getElementById('finish');
+  const status = document.getElementById('emailStatus');
+
+  document.getElementById('dateError').textContent = '';
+  status.textContent = 'Отправляем твой ответ... ♥';
+
+  finishButton.disabled = true;
+  finishButton.textContent = 'Отправка...';
+
+  try {
+    await emailjs.send(
+      'service_92m20hi',
+      'template_4q4qror',
+      {
+        place: place,
+        date: pretty,
+        time: time
+      }
+    );
+
+    document.getElementById('summary').textContent =
+      `Наш план: ${place} · ${pretty} · ${time}`;
+
+    status.textContent = '';
+    show(3);
+
+  } catch (error) {
+    console.error('EmailJS error:', error);
+
+    status.textContent =
+      'Не удалось отправить ответ. Попробуй ещё раз, зайка ♥';
+
+  } finally {
+    finishButton.disabled = false;
+    finishButton.textContent = 'Подтвердить ♥';
+  }
+};
 document.getElementById('again').onclick=()=>show(0);
 </script>
 </body>
